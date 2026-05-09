@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>TVChatLive</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    #app {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background: #0d0f1a;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* SPLASH */
+    .splash {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #0d0f1a, #1a1030);
+      gap: 12px;
+    }
+    .splash-logo { font-size: 64px; animation: pulse 1.2s infinite; }
+    .splash-title { font-size: 42px; font-weight: 900; color: #fff; letter-spacing: -1px; }
+    .splash-title span { color: #ff6600; }
+    .splash-sub { font-size: 14px; color: #888; }
+    .dots { display: flex; gap: 8px; margin-top: 24px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff6600; display: inline-block; }
+
+    /* SCREENS */
+    .screen { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .hidden { display: none !important; }
+
+    /* HEADER */
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 52px 16px 14px;
+      background: #0d0f1a;
+      border-bottom: 1px solid #2a2d3e;
+    }
+    .header-title { font-size: 20px; font-weight: 900; color: #fff; }
+    .back-btn { font-size: 28px; color: #ff6600; background: none; border: none; cursor: pointer; padding-right: 8px; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 800; color: #fff; flex-shrink: 0;
+    }
+    .avatar-sm {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; color: #fff; flex-shrink: 0;
+    }
+
+    /* PROFILE */
+    .profile-wrap {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      padding: 60px 28px 28px; gap: 14px; overflow-y: auto;
+    }
+    .profile-title { color: #fff; font-size: 24px; font-weight: 800; }
+    .profile-sub { color: #888; font-size: 14px; text-align: center; }
+    .badge-info { font-size: 12px; color: #aaa; background: #1e2030; border-radius: 10px; padding: 6px 14px; text-align: center; }
+    input.text-input {
+      width: 100%; padding: 14px 16px; border-radius: 16px;
+      border: 2px solid #2a2d3e; background: #1e2030;
+      color: #fff; font-size: 16px; outline: none;
+    }
+    input.text-input::placeholder { color: #555; }
+    .btn {
+      width: 100%; padding: 16px; background: #ff6600;
+      color: #fff; font-weight: 800; font-size: 16px;
+      border: none; border-radius: 16px; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn-secondary { background: #2a2d3e; }
+    .btn-premium { background: linear-gradient(135deg, #ff6600, #ff9900); }
+
+    /* TABS */
+    .tabs { display: flex; border-bottom: 1px solid #2a2d3e; }
+    .tab-btn { flex: 1; padding: 10px; background: none; border: none; color: #888; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { color: #ff6600; border-bottom: 2px solid #ff6600; }
+
+    /* CHANNELS */
+    .ch-sub { color: #888; font-size: 14px; padding: 8px 20px; }
+    .ch-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px; padding: 8px 16px 16px; overflow-y: auto;
+    }
+    .ch-card {
+      background: #1e2030; border-radius: 16px; padding: 14px 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; border: 2px solid #2a2d3e;
+    }
+    .ch-card:active { opacity: 0.8; }
+    .ch-num { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #fff; }
+    .ch-name { font-size: 12px; font-weight: 700; color: #fff; text-align: center; }
+    .ch-online { font-size: 9px; color: #888; }
+
+    /* PREMIUM BTN */
+    .premium-tag { background: linear-gradient(135deg,#ff6600,#ff9900); border: none; border-radius: 20px; padding: 6px 12px; color: #fff; font-weight: 700; font-size: 11px; cursor: pointer; }
+
+    /* PREMIUM SCREEN */
+    .premium-screen { flex: 1; overflow-y: auto; background: linear-gradient(160deg,#0d0f1a,#1a0a00); }
+    .premium-content { padding: 60px 20px 28px; text-align: center; position: relative; }
+    .perk-row { display: flex; align-items: center; gap: 16px; padding: 14px 16px; background: rgba(255,255,255,0.04); border-radius: 14px; margin-bottom: 10px; text-align: left; }
+    .perk-icon { font-size: 28px; flex-shrink: 0; }
+
+    /* CHAT */
+    .chat-screen { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .chat-sub { font-size: 11px; color: #888; }
+    .pinned-bar { display: flex; align-items: center; gap: 8px; padding: 6px 14px; background: #0a1a0a; border-bottom: 1px solid #1a3a1a; }
+    .pinned-txt { font-size: 12px; color: #4caf50; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* MESSAGES */
+    .msg-area { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg-row { display: flex; align-items: flex-end; }
+    .msg-row.me { flex-direction: row-reverse; }
+    .bubble { max-width: 74%; border-radius: 16px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; margin-left: 8px; }
+    .msg-row.me .bubble { margin-left: 0; margin-right: 8px; background: #ff6600 !important; }
+    .msg-user { font-size: 11px; color: #ff6600; font-weight: 700; }
+    .msg-txt { font-size: 14px; color: #fff; line-height: 1.4; }
+    .msg-meta { display: flex; align-items: center; gap: 6px; }
+    .msg-time { font-size: 10px; color: #666; flex: 1; }
+    .like-btn, .act-btn { font-size: 12px; background: none; border: none; cursor: pointer; padding: 0; color: #888; }
+    .bdg-dot { position: absolute; bottom: -2px; right: -2px; font-size: 11px; }
+    .bdg-tag { font-size: 9px; padding: 2px 5px; border-radius: 6px; color: #fff; font-weight: 700; }
+    .reply-box { background: rgba(255,255,255,0.07); border-left: 3px solid #ff6600; border-radius: 6px; padding: 4px 8px; margin-bottom: 2px; }
+    .reply-user { font-size: 10px; color: #ff6600; font-weight: 700; display: block; }
+    .reply-txt { font-size: 11px; color: #aaa; }
+    .spoiler-box { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 10px 14px; cursor: pointer; text-align: center; border: 1px dashed #444; }
+    .reply-banner { display: flex; align-items: center; padding: 6px 14px; background: #1a1a2e; border-top: 1px solid #2a2d3e; }
+    .float-area { position: absolute; bottom: 150px; left: 0; right: 0; height: 120px; pointer-events: none; overflow: hidden; }
+    .float-emoji { position: absolute; bottom: 0; font-size: 28px; animation: floatUp 2.2s ease-out forwards; }
+    .react-bar { display: flex; gap: 4px; padding: 6px 14px; overflow-x: auto; background: #0d0f1a; }
+    .react-btn { font-size: 22px; background: #1e2030; border: none; border-radius: 10px; padding: 6px 8px; cursor: pointer; flex-shrink: 0; }
+    .input-row { display: flex; gap: 8px; padding: 10px 14px 24px; background: #0d0f1a; border-top: 1px solid #2a2d3e; }
+    .chat-input { flex: 1; padding: 12px 16px; border-radius: 24px; border: 2px solid #2a2d3e; background: #1e2030; color: #fff; font-size: 14px; outline: none; }
+    .send-btn { width: 44px; height: 44px; border-radius: 50%; background: #ff6600; border: none; color: #fff; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+
+    /* CONTEXT MENU */
+    .ctx-menu { position: absolute; background: #1e2030; border-radius: 14px; border: 1px solid #2a2d3e; z-index: 100; min-width: 170px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); overflow: hidden; }
+    .ctx-btn { display: block; width: 100%; padding: 12px 16px; background: none; border: none; color: #fff; font-size: 14px; cursor: pointer; text-align: left; }
+    .ctx-btn:active { background: #2a2d3e; }
+    .ctx-btn.danger { color: #ff5555; }
+
+    /* TOAST */
+    .toast { position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%); background: #4caf50; color: #fff; border-radius: 20px; padding: 8px 20px; font-size: 13px; font-weight: 700; z-index: 200; white-space: nowrap; animation: fadeIn 0.3s; }
+
+    /* POLLS */
+    .poll-area { flex: 1; overflow-y: auto; padding: 14px; }
+    .poll-card { background: #1e2030; border-radius: 18px; padding: 16px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .poll-q { font-size: 16px; font-weight: 800; color: #fff; }
+    .poll-opt { position: relative; border-radius: 12px; padding: 12px 14px; border: 2px solid #2a2d3e; cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: space-between; background: #1e2030; }
+    .poll-opt.voted { background: #ff6600; border-color: #ff6600; }
+    .poll-bar { position: absolute; inset: 0; border-radius: 12px; }
+    .poll-fill { height: 100%; transition: width 0.5s ease; border-radius: 12px; background: rgba(255,102,0,0.25); }
+    .poll-opt.voted .poll-fill { background: rgba(255,255,255,0.25); }
+    .poll-label { font-size: 13px; color: #fff; font-weight: 600; position: relative; z-index: 1; }
+    .poll-pct { font-size: 13px; color: #fff; font-weight: 800; position: relative; z-index: 1; }
+    .poll-total { font-size: 12px; color: #666; text-align: right; }
+
+    /* GROUPS */
+    .group-card { background: #1e2030; border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; border: 1px solid #2a2d3e; }
+    .group-emoji { font-size: 24px; width: 44px; height: 44px; background: #2a2d3e; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .lock-tag { font-size: 9px; background: #ff6600; color: #fff; border-radius: 6px; padding: 1px 5px; margin-left: 4px; vertical-align: middle; }
+    .premium-gate { display: flex; flex-direction: column; align-items: center; padding: 40px 20px; text-align: center; gap: 12px; }
+    .form-card { background: #1e2030; border-radius: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid #2a2d3e; display: flex; flex-direction: column; gap: 8px; }
+    .err-txt { color: #ff5555; font-size: 12px; }
+
+    /* AUTH */
+    .auth-tabs { display: flex; margin-bottom: 20px; background: #1e2030; border-radius: 14px; padding: 4px; }
+    .auth-tab { flex: 1; padding: 10px; background: none; border: none; color: #888; font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 10px; }
+    .auth-tab.active { background: #ff6600; color: #fff; }
+    .err-box { background: rgba(255,85,85,0.15); border: 1px solid #ff5555; border-radius: 12px; padding: 10px 14px; color: #ff5555; font-size: 13px; }
+
+    /* ONLINE COUNT */
+    .online-badge { font-size: 11px; color: #4caf50; background: rgba(76,175,80,0.15); border-radius: 20px; padding: 3px 10px; }
+
+    @keyframes floatUp { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-110px) scale(1.5); opacity: 0; } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+// ── CONFIG FIREBASE ──────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyDp35zcIF4sjv6YJVAylLYgnDKPDYRPur8",
+  authDomain: "tvlivechat-b47d8.firebaseapp.com",
+  projectId: "tvlivechat-b47d8",
+  storageBucket: "tvlivechat-b47d8.firebasestorage.app",
+  messagingSenderId: "648361695874",
+  appId: "1:648361695874:web:19ff9a738be8b56059b29b",
+  measurementId: "G-MCDSNCB596"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const db   = getFirestore(firebaseApp);
+const auth = getAuth(firebaseApp);
+
+// ── STATE ─────────────────────────────────────────────────
+var state = {
+  screen: "splash",
+  user: null,
+  pseudo: "",
+  avatarColor: ["#e91e63","#9c27b0","#2196f3","#00838f","#ff5722","#ff6600","#4caf50"][Math.floor(Math.random()*7)],
+  isPremium: false,
+  channel: null,
+  messages: [],
+  tab: "chat",
+  mainTab: "public",
+  replyTo: null,
+  ctxMenu: null,
+  floats: [],
+  toast: "",
+  polls: [
+    { id: 1, question: "Qui va gagner ce soir ?", options: [{ label: "Equipe A", votes: 342 }, { label: "Equipe B", votes: 218 }, { label: "Match nul", votes: 87 }], voted: null },
+    { id: 2, question: "Note l'emission ?", options: [{ label: "Excellent", votes: 156 }, { label: "Bien", votes: 203 }, { label: "Decevant", votes: 44 }], voted: null },
+  ],
+  groups: [
+    { id: "g1", name: "Les fans de TF1",  emoji: "📺", code: "TF1PRO", members: 12, owner: "Lucie_75"  },
+    { id: "g2", name: "Soiree Serie M6",   emoji: "⚡", code: "M6FANS", members: 5,  owner: "MaxTVfan"  },
+    { id: "g3", name: "Arte Club Cinema",  emoji: "🎨", code: "ARTE21", members: 8,  owner: "Thomas42"  },
+  ],
+  activeGroup: null,
+  groupMessages: [],
+  likedMsgs: {},
+  revealedSpoilers: {},
+  reportedMsgs: {},
+  authMode: "login",
+  authEmail: "",
+  authPassword: "",
+  authPseudo: "",
+  authError: "",
+  showCreateGroup: false,
+  showJoinGroup: false,
+  newGroupName: "",
+  joinCode: "",
+  groupInput: "",
+  unsubMessages: null,
+};
+
+var CHANNELS = [
+  { id:1,  name:"TF1",      number:"1",  color:"#003d99", emoji:"📺", viewers:1842 },
+  { id:2,  name:"France 2", number:"2",  color:"#0055a4", emoji:"🎬", viewers:1203 },
+  { id:3,  name:"France 3", number:"3",  color:"#006633", emoji:"🌍", viewers:654  },
+  { id:4,  name:"Canal+",   number:"4",  color:"#222222", emoji:"🎭", viewers:987  },
+  { id:5,  name:"France 5", number:"5",  color:"#0055a4", emoji:"📚", viewers:432  },
+  { id:6,  name:"M6",       number:"6",  color:"#ff6600", emoji:"⚡", viewers:1567 },
+  { id:7,  name:"Arte",     number:"7",  color:"#cc0000", emoji:"🎨", viewers:341  },
+  { id:8,  name:"C8",       number:"8",  color:"#e91e63", emoji:"🎤", viewers:789  },
+  { id:9,  name:"W9",       number:"9",  color:"#9c27b0", emoji:"🎵", viewers:512  },
+  { id:10, name:"TMC",      number:"10", color:"#00838f", emoji:"🎥", viewers:298  },
+  { id:11, name:"TFX",      number:"11", color:"#ff5722", emoji:"🎮", viewers:421  },
+  { id:12, name:"NRJ 12",   number:"12", color:"#e6c200", emoji:"🎧", viewers:634  },
+];
+
+var BADGES = {
+  newbie:    { label:"Nouveau", emoji:"🌱", color:"#4caf50" },
+  chatty:    { label:"Bavard",  emoji:"💬", color:"#2196f3" },
+  premium:   { label:"Premium", emoji:"👑", color:"#ff6600" },
+  moderator: { label:"Modo",    emoji:"🛡️", color:"#9c27b0" },
+};
+
+var REACTIONS = ["😂","🔥","😱","❤️","👏","💀","😍","🤣"];
+
+var PREMIUM_PERKS = [
+  { icon:"🔒", title:"Groupes prives",       desc:"Cree et rejoins des salons prives" },
+  { icon:"👑", title:"Badge Premium",        desc:"Affiche ton statut VIP partout" },
+  { icon:"🎨", title:"Themes exclusifs",     desc:"Personnalise l'apparence" },
+  { icon:"📊", title:"Sondages illimites",   desc:"Cree autant de sondages que tu veux" },
+  { icon:"🚀", title:"Priorite moderation",  desc:"Tes signalements traites en priorite" },
+];
+
+function fmtV(n) { return n >= 1000 ? (n/1000).toFixed(1)+"k" : String(n); }
+function nowStr() { var d=new Date(); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
+function randId() { return Math.random().toString(36).slice(2,8).toUpperCase(); }
+function getUserBadge() { return state.isPremium ? "premium" : "newbie"; }
+
+// ── FIREBASE LISTENERS ────────────────────────────────────
+function listenToChannel(channelName) {
+  if (state.unsubMessages) { state.unsubMessages(); state.unsubMessages = null; }
+  var colRef = collection(db, "channels", channelName, "messages");
+  var q = query(colRef, orderBy("timestamp", "asc"));
+  state.unsubMessages = onSnapshot(q, function(snapshot) {
+    state.messages = snapshot.docs.map(function(d) {
+      var data = d.data();
+      return Object.assign({ id: d.id }, data, {
+        time: data.timestamp ? new Date(data.timestamp.toDate()).getHours()+":"+String(new Date(data.timestamp.toDate()).getMinutes()).padStart(2,"0") : nowStr()
+      });
+    });
+    render();
+    var area = document.querySelector(".msg-area");
+    if (area) setTimeout(function(){ area.scrollTop = area.scrollHeight; }, 100);
+  });
+}
+
+function listenToGroup(groupId) {
+  if (state.unsubMessages) { state.unsubMessages(); state.unsubMessages = null; }
+  var colRef = collection(db, "groups", groupId, "messages");
+  var q = query(colRef, orderBy("timestamp", "asc"));
+  state.unsubMessages = onSnapshot(q, function(snapshot) {
+    state.groupMessages = snapshot.docs.map(function(d) {
+      var data = d.data();
+      return Object.assign({ id: d.id }, data, {
+        time: data.timestamp ? new Date(data.timestamp.toDate()).getHours()+":"+String(new Date(data.timestamp.toDate()).getMinutes()).padStart(2,"0") : nowStr()
+      });
+    });
+    render();
+    var area = document.querySelector(".msg-area");
+    if (area) setTimeout(function(){ area.scrollTop = area.scrollHeight; }, 100);
+  });
+}
+
+async function sendFirebaseMsg(text, replyTo) {
+  if (!state.channel) return;
+  var colRef = collection(db, "channels", state.channel.name, "messages");
+  await addDoc(colRef, {
+    user: state.pseudo,
+    avatarColor: state.avatarColor,
+    badge: getUserBadge(),
+    text: text,
+    timestamp: serverTimestamp(),
+    likes: 0,
+    pinned: false,
+    spoiler: false,
+    replyTo: replyTo ? { user: replyTo.user, text: replyTo.text } : null,
+    uid: state.user ? state.user.uid : "anon",
+  });
+}
+
+async function sendGroupFirebaseMsg(text) {
+  if (!state.activeGroup) return;
+  var colRef = collection(db, "groups", state.activeGroup.id, "messages");
+  await addDoc(colRef, {
+    user: state.pseudo,
+    avatarColor: state.avatarColor,
+    badge: getUserBadge(),
+    text: text,
+    timestamp: serverTimestamp(),
+    uid: state.user ? state.user.uid : "anon",
+  });
+}
+
+// ── AUTH ──────────────────────────────────────────────────
+onAuthStateChanged(auth, function(user) {
+  if (user) {
+    state.user = user;
+    state.pseudo = user.displayName || user.email.split("@")[0];
+    if (state.screen === "auth") {
+      state.screen = "channels";
+      render();
+    }
+  }
+});
+
+async function doAuth() {
+  state.authError = "";
+  try {
+    if (state.authMode === "register") {
+      if (!state.authPseudo.trim()) { state.authError = "Entre ton pseudo."; render(); return; }
+      var cred = await createUserWithEmailAndPassword(auth, state.authEmail, state.authPassword);
+      await updateProfile(cred.user, { displayName: state.authPseudo.trim() });
+      state.pseudo = state.authPseudo.trim();
+    } else {
+      await signInWithEmailAndPassword(auth, state.authEmail, state.authPassword);
+    }
+    state.screen = "channels";
+    render();
+  } catch(e) {
+    var msg = e.code === "auth/email-already-in-use" ? "Email deja utilise." :
+              e.code === "auth/invalid-email" ? "Email invalide." :
+              e.code === "auth/wrong-password" ? "Mot de passe incorrect." :
+              e.code === "auth/user-not-found" ? "Compte introuvable." :
+              e.code === "auth/weak-password" ? "Mot de passe trop court (6 car. min)." :
+              "Erreur : " + e.message;
+    state.authError = msg;
+    render();
+  }
+}
+
+// ── TOAST ─────────────────────────────────────────────────
+function showToast(msg) {
+  state.toast = msg;
+  render();
+  setTimeout(function(){ state.toast = ""; render(); }, 2500);
+}
+
+// ── FLOAT EMOJI ───────────────────────────────────────────
+function sendFloat(emoji) {
+  var id = Date.now();
+  state.floats.push({ id: id, emoji: emoji, x: Math.random()*60+20 });
+  render();
+  setTimeout(function(){
+    state.floats = state.floats.filter(function(f){ return f.id !== id; });
+    render();
+  }, 2300);
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function render() {
+  var app = document.getElementById("app");
+  app.innerHTML = buildHTML();
+  attachEvents();
+}
+
+function buildHTML() {
+  if (state.screen === "splash")   return buildSplash();
+  if (state.screen === "auth")     return buildAuth();
+  if (state.screen === "premium")  return buildPremium();
+  if (state.screen === "channels") return buildChannels();
+  if (state.screen === "chat")     return buildChat();
+  if (state.screen === "groupchat") return buildGroupChat();
+  return "";
+}
+
+// ── SPLASH ────────────────────────────────────────────────
+function buildSplash() {
+  return '<div class="splash">' +
+    '<div class="splash-logo">💬</div>' +
+    '<div class="splash-title">TV<span>Chat</span>Live</div>' +
+    '<div class="splash-sub">Discutez en direct pendant vos emissions</div>' +
+    '<div class="dots"><span class="dot"></span><span class="dot" style="opacity:.5"></span><span class="dot" style="opacity:.2"></span></div>' +
+    '</div>';
+}
+
+// ── AUTH ──────────────────────────────────────────────────
+function buildAuth() {
+  var isReg = state.authMode === "register";
+  return '<div class="screen" style="background:#0d0f1a">' +
+    '<div class="profile-wrap">' +
+    '<div style="font-size:48px;margin-bottom:8px">💬</div>' +
+    '<div class="profile-title">TVChatLive</div>' +
+    '<div class="profile-sub" style="margin-bottom:16px">Rejoins la communaute en direct</div>' +
+    '<div class="auth-tabs">' +
+    '<button class="auth-tab'+(isReg?'':' active')+'" data-action="auth-mode" data-mode="login">Connexion</button>' +
+    '<button class="auth-tab'+(isReg?' active':'')+'" data-action="auth-mode" data-mode="register">Inscription</button>' +
+    '</div>' +
+    (isReg ? '<input class="text-input" type="text" placeholder="Ton pseudo..." id="auth-pseudo" value="'+escHtml(state.authPseudo)+'" style="margin-bottom:10px"/>' : '') +
+    '<input class="text-input" type="email" placeholder="Email..." id="auth-email" value="'+escHtml(state.authEmail)+'" style="margin-bottom:10px"/>' +
+    '<input class="text-input" type="password" placeholder="Mot de passe..." id="auth-password" value="'+escHtml(state.authPassword)+'" style="margin-bottom:10px"/>' +
+    (state.authError ? '<div class="err-box">'+escHtml(state.authError)+'</div>' : '') +
+    '<button class="btn" data-action="do-auth" style="margin-top:8px">'+(isReg ? "Creer mon compte" : "Se connecter")+'</button>' +
+    '</div>' +
+    '</div>';
+}
+
+// ── PREMIUM ───────────────────────────────────────────────
+function buildPremium() {
+  var perksHTML = PREMIUM_PERKS.map(function(p) {
+    return '<div class="perk-row"><div class="perk-icon">'+p.icon+'</div>' +
+      '<div><div style="color:#fff;font-weight:700;font-size:15px">'+p.title+'</div>' +
+      '<div style="color:#888;font-size:12px;margin-top:2px">'+p.desc+'</div></div></div>';
+  }).join("");
+  return '<div class="premium-screen">' +
+    '<div class="premium-content">' +
+    '<button class="back-btn" style="position:absolute;top:52px;left:16px" data-action="back-channels">‹</button>' +
+    '<div style="font-size:56px;margin-bottom:8px">👑</div>' +
+    '<div style="font-size:26px;font-weight:900;color:#fff">TVChatLive <span style="color:#ff6600">Premium</span></div>' +
+    '<div style="font-size:14px;color:#aaa;margin:8px 0 20px">Debloquez toutes les fonctionnalites exclusives</div>' +
+    '<div style="background:linear-gradient(135deg,#ff6600,#ff9900);border-radius:20px;padding:20px;margin-bottom:20px">' +
+    '<div style="font-size:32px;font-weight:900;color:#fff">2,99 €<span style="font-size:14px;font-weight:400">/mois</span></div>' +
+    '<div style="font-size:12px;color:rgba(255,255,255,.8);margin-top:4px">Annulable a tout moment</div>' +
+    '</div>' +
+    perksHTML +
+    '<button class="btn btn-premium" style="margin-top:20px;font-size:17px;padding:18px" data-action="buy-premium">👑 S\'abonner maintenant</button>' +
+    '<div style="font-size:11px;color:#555;margin-top:10px">Simulation - aucun paiement reel</div>' +
+    '</div></div>';
+}
+
+// ── CHANNELS ──────────────────────────────────────────────
+function buildChannels() {
+  var badge = BADGES[getUserBadge()];
+  var chHTML = CHANNELS.map(function(ch) {
+    return '<div class="ch-card" data-action="open-channel" data-id="'+ch.id+'">' +
+      '<div class="ch-num" style="background:'+ch.color+'">'+ch.number+'</div>' +
+      '<div style="font-size:22px">'+ch.emoji+'</div>' +
+      '<div class="ch-name">'+ch.name+'</div>' +
+      '<div class="ch-online">🔴 '+fmtV(ch.viewers)+'</div>' +
+      '</div>';
+  }).join("");
+
+  var groupsHTML = buildGroupsTab();
+
+  return '<div class="screen">' +
+    '<div class="header">' +
+    '<div class="header-title">💬 TVChatLive</div>' +
+    '<div style="display:flex;align-items:center;gap:8px">' +
+    (!state.isPremium ? '<button class="premium-tag" data-action="go-premium">👑 Premium</button>' : '') +
+    '<div class="avatar-sm" style="background:'+state.avatarColor+'">'+escHtml(state.pseudo[0]?state.pseudo[0].toUpperCase():"?")+
+    '</div><span style="font-size:15px">'+badge.emoji+'</span>' +
+    '<button style="background:none;border:none;color:#888;font-size:13px;cursor:pointer" data-action="logout">Déco</button>' +
+    '</div></div>' +
+    '<div class="tabs">' +
+    '<button class="tab-btn'+(state.mainTab==="public"?" active":"")+'" data-action="main-tab" data-tab="public">📺 Chaines</button>' +
+    '<button class="tab-btn'+(state.mainTab==="groupes"?" active":"")+'" data-action="main-tab" data-tab="groupes">🔒 Groupes'+(state.isPremium?'':'<span class="lock-tag">Premium</span>')+'</button>' +
+    '</div>' +
+    (state.mainTab==="public" ? '<div class="ch-grid">'+chHTML+'</div>' : groupsHTML) +
+    (state.toast ? '<div class="toast">'+escHtml(state.toast)+'</div>' : '') +
+    '</div>';
+}
+
+function buildGroupsTab() {
+  if (!state.isPremium) {
+    return '<div class="premium-gate">' +
+      '<div style="font-size:48px">🔒</div>' +
+      '<div style="color:#fff;font-weight:800;font-size:18px">Fonctionnalite Premium</div>' +
+      '<div style="color:#888;font-size:14px">Abonne-toi pour creer et rejoindre des groupes prives</div>' +
+      '<button class="btn btn-premium" style="width:auto;padding:14px 28px" data-action="go-premium">👑 Decouvrir Premium</button>' +
+      '</div>';
+  }
+  var btns = '<div style="display:flex;gap:8px;margin-bottom:16px">' +
+    '<button class="btn" style="padding:12px;flex:1;font-size:13px" data-action="toggle-create">+ Creer</button>' +
+    '<button class="btn btn-secondary" style="padding:12px;flex:1;font-size:13px" data-action="toggle-join">🔑 Rejoindre</button>' +
+    '</div>';
+  var createForm = state.showCreateGroup ?
+    '<div class="form-card">' +
+    '<div style="color:#fff;font-weight:700;font-size:15px">Nouveau groupe</div>' +
+    '<input class="text-input" id="new-group-name" placeholder="Nom du groupe..." value="'+escHtml(state.newGroupName)+'"/>' +
+    '<div style="display:flex;gap:8px;margin-top:4px">' +
+    '<button class="btn" style="padding:12px;flex:1" data-action="create-group">Creer</button>' +
+    '<button class="btn btn-secondary" style="padding:12px;flex:1" data-action="cancel-create">Annuler</button>' +
+    '</div></div>' : '';
+  var joinForm = state.showJoinGroup ?
+    '<div class="form-card">' +
+    '<div style="color:#fff;font-weight:700;font-size:15px">Rejoindre avec un code</div>' +
+    '<input class="text-input" id="join-code" placeholder="Code du groupe..." value="'+escHtml(state.joinCode)+'"/>' +
+    '<div style="display:flex;gap:8px;margin-top:4px">' +
+    '<button class="btn" style="padding:12px;flex:1" data-action="join-group">Rejoindre</button>' +
+    '<button class="btn btn-secondary" style="padding:12px;flex:1" data-action="cancel-join">Annuler</button>' +
+    '</div></div>' : '';
+  var groupCards = state.groups.map(function(g) {
+    return '<div class="group-card" data-action="open-group" data-id="'+g.id+'">' +
+      '<div class="group-emoji">'+g.emoji+'</div>' +
+      '<div style="flex:1">' +
+      '<div style="color:#fff;font-weight:700;font-size:15px">'+escHtml(g.name)+'</div>' +
+      '<div style="color:#888;font-size:12px">👥 '+g.members+' membres · par '+escHtml(g.owner)+'</div>' +
+      '<div style="color:#ff6600;font-size:11px;margin-top:2px">Code : '+g.code+'</div>' +
+      '</div><div style="color:#ff6600;font-size:20px">›</div>' +
+      '</div>';
+  }).join("");
+  return '<div style="flex:1;overflow-y:auto;padding:0 16px 16px">'+btns+createForm+joinForm+groupCards+'</div>';
+}
+
+// ── CHAT ──────────────────────────────────────────────────
+function buildChat() {
+  var ch = state.channel;
+  var pinned = state.messages.filter(function(m){ return m.pinned; });
+  var badge  = BADGES[getUserBadge()];
+  var msgsHTML = state.messages
+    .filter(function(m){ return !state.reportedMsgs[m.id]; })
+    .map(buildMsgHTML).join("");
+  var reactHTML = REACTIONS.map(function(em) {
+    return '<button class="react-btn" data-action="react" data-emoji="'+em+'">'+em+'</button>';
+  }).join("");
+  var floatHTML = state.floats.map(function(f) {
+    return '<div class="float-emoji" style="left:'+f.x+'%">'+f.emoji+'</div>';
+  }).join("");
+  var pollsHTML = state.polls.map(buildPollHTML).join("");
+
+  return '<div class="chat-screen">' +
+    (state.ctxMenu ? buildCtxMenu() : '') +
+    (state.toast ? '<div class="toast">'+escHtml(state.toast)+'</div>' : '') +
+    '<div class="header">' +
+    '<button class="back-btn" data-action="back-channels">‹</button>' +
+    '<div><div style="font-size:16px;font-weight:800;color:#fff">'+(ch?ch.emoji+" "+ch.name:"")+'</div>' +
+    '<div class="chat-sub">🔴 '+(ch?fmtV(ch.viewers):"0")+' spectateurs</div></div>' +
+    '<div style="display:flex;align-items:center;gap:6px">' +
+    '<span style="font-size:16px">'+badge.emoji+'</span>' +
+    '<div class="avatar-sm" style="background:'+state.avatarColor+'">'+escHtml(state.pseudo[0]?state.pseudo[0].toUpperCase():"?")+
+    '</div></div></div>' +
+    (pinned.length>0 ? '<div class="pinned-bar"><span>📌</span><span class="pinned-txt">'+escHtml(pinned[pinned.length-1].user)+' : '+escHtml(pinned[pinned.length-1].text)+'</span></div>' : '') +
+    '<div class="tabs">' +
+    '<button class="tab-btn'+(state.tab==="chat"?" active":"")+'" data-action="tab" data-tab="chat">💬 Chat</button>' +
+    '<button class="tab-btn'+(state.tab==="sondages"?" active":"")+'" data-action="tab" data-tab="sondages">📊 Sondages</button>' +
+    '</div>' +
+    (state.tab==="chat" ? (
+      '<div class="msg-area">'+msgsHTML+'</div>' +
+      '<div class="float-area">'+floatHTML+'</div>' +
+      (state.replyTo ? '<div class="reply-banner"><span style="font-size:12px;color:#aaa;flex:1">↩ <b style="color:#ff6600">'+escHtml(state.replyTo.user)+'</b> : '+escHtml(state.replyTo.text.slice(0,35))+'</span><button style="background:none;border:none;color:#888;font-size:16px;cursor:pointer" data-action="cancel-reply">✕</button></div>' : '') +
+      '<div class="react-bar">'+reactHTML+'</div>' +
+      '<div class="input-row">' +
+      '<input class="chat-input" id="chat-input" placeholder="'+(state.replyTo?"Repondre a "+state.replyTo.user+"...":"Ton message...")+'"/>' +
+      '<button class="send-btn" data-action="send-msg">➤</button>' +
+      '</div>'
+    ) : (
+      '<div class="poll-area">'+pollsHTML+'</div>'
+    )) +
+    '</div>';
+}
+
+function buildGroupChat() {
+  var g = state.activeGroup;
+  var msgsHTML = state.groupMessages.map(function(msg) {
+    if (msg.user === "Systeme") {
+      return '<div style="text-align:center;padding:4px 0"><span style="font-size:12px;color:#666;background:#1e2030;border-radius:10px;padding:4px 12px">'+escHtml(msg.text)+'</span></div>';
+    }
+    var isMe = state.user && msg.uid === state.user.uid;
+    return '<div class="msg-row'+(isMe?" me":"")+'">' +
+      '<div class="avatar" style="background:'+(msg.avatarColor||"#888")+';flex-shrink:0;margin:'+(isMe?"0 0 0 8px":"0 8px 0 0")+'">'+escHtml((msg.user||"?")[0].toUpperCase())+'</div>' +
+      '<div class="bubble" style="background:'+(isMe?"#ff6600":"#1e2030")+';">' +
+      (!isMe ? '<div class="msg-user">'+escHtml(msg.user||"")+(msg.badge==="premium"?" 👑":"")+'</div>' : '') +
+      '<div class="msg-txt">'+escHtml(msg.text||"")+'</div>' +
+      '<div class="msg-meta"><span class="msg-time">'+escHtml(msg.time||"")+'</span></div>' +
+      '</div></div>';
+  }).join("");
+
+  return '<div class="chat-screen">' +
+    (state.toast ? '<div class="toast">'+escHtml(state.toast)+'</div>' : '') +
+    '<div class="header">' +
+    '<button class="back-btn" data-action="back-groups">‹</button>' +
+    '<div><div style="font-size:16px;font-weight:800;color:#fff">'+(g?g.emoji+" "+g.name:"")+'</div>' +
+    '<div class="chat-sub">🔒 Groupe prive · '+(g?g.members:"0")+' membres</div></div>' +
+    '<div class="avatar-sm" style="background:'+state.avatarColor+'">'+escHtml(state.pseudo[0]?state.pseudo[0].toUpperCase():"?")+
+    '</div></div>' +
+    '<div class="msg-area">'+msgsHTML+'</div>' +
+    '<div class="input-row">' +
+    '<input class="chat-input" id="group-input" placeholder="Message prive..."/>' +
+    '<button class="send-btn" data-action="send-group-msg">➤</button>' +
+    '</div></div>';
+}
+
+function buildMsgHTML(msg) {
+  var isMe = state.user && msg.uid === state.user.uid;
+  var bdg  = BADGES[msg.badge] || null;
+  var hideSpoiler = msg.spoiler && !state.revealedSpoilers[msg.id];
+  var bgColor = isMe ? "#ff6600" : msg.pinned ? "#0f1f0f" : "#1e2030";
+  var borderLeft = (!isMe && msg.pinned) ? "border-left:3px solid #4caf50;" : "";
+
+  return '<div class="msg-row'+(isMe?" me":"")+'" data-msgid="'+msg.id+'">' +
+    '<div class="avatar" style="background:'+(msg.avatarColor||"#888")+';flex-shrink:0;position:relative;margin:'+(isMe?"0 0 0 8px":"0 8px 0 0")+'">' +
+    escHtml((msg.user||"?")[0].toUpperCase()) +
+    (bdg ? '<span class="bdg-dot">'+bdg.emoji+'</span>' : '') +
+    '</div>' +
+    '<div class="bubble" style="background:'+bgColor+';'+borderLeft+'">' +
+    (!isMe ? '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">' +
+      '<span class="msg-user">'+escHtml(msg.user||"")+'</span>' +
+      (bdg ? '<span class="bdg-tag" style="background:'+bdg.color+'">'+bdg.emoji+' '+bdg.label+'</span>' : '') +
+      (msg.pinned ? '<span style="font-size:10px;color:#4caf50">📌</span>' : '') +
+      '</div>' : '') +
+    (msg.replyTo ? '<div class="reply-box"><span class="reply-user">↩ '+escHtml(msg.replyTo.user)+'</span><span class="reply-txt">'+escHtml((msg.replyTo.text||"").slice(0,40))+'</span></div>' : '') +
+    (hideSpoiler ?
+      '<div class="spoiler-box" data-action="reveal-spoiler" data-id="'+msg.id+'"><span style="font-size:12px;color:#888">😶 Spoiler - appuie pour voir</span></div>' :
+      '<div class="msg-txt">'+escHtml(msg.text||"")+'</div>') +
+    '<div class="msg-meta">' +
+    '<span class="msg-time">'+escHtml(msg.time||"")+'</span>' +
+    '<button class="like-btn" data-action="like" data-id="'+msg.id+'">'+(state.likedMsgs[msg.id]?"❤️":"🤍")+(msg.likes>0?" "+msg.likes:"")+'</button>' +
+    '<button class="act-btn" data-action="reply" data-id="'+msg.id+'">↩</button>' +
+    '<button class="act-btn" style="color:#ff5555" data-action="report" data-id="'+msg.id+'">⚑</button>' +
+    '</div></div></div>';
+}
+
+function buildPollHTML(poll) {
+  var total = poll.options.reduce(function(a,o){ return a+o.votes; }, 0);
+  var optsHTML = poll.options.map(function(opt, i) {
+    var pct = total>0 ? Math.round((opt.votes/total)*100) : 0;
+    var isV = poll.voted===i;
+    return '<button class="poll-opt'+(isV?" voted":"")+'" data-action="vote" data-poll="'+poll.id+'" data-idx="'+i+'">' +
+      '<div class="poll-bar"><div class="poll-fill" style="width:'+(poll.voted!==null&&poll.voted!==undefined?pct:0)+'%"></div></div>' +
+      '<span class="poll-label">'+escHtml(opt.label)+'</span>' +
+      (poll.voted!==null&&poll.voted!==undefined ? '<span class="poll-pct">'+pct+'%</span>' : '') +
+      '</button>';
+  }).join("");
+  return '<div class="poll-card"><div class="poll-q">'+escHtml(poll.question)+'</div>'+optsHTML+'<div class="poll-total">'+total+' votes</div></div>';
+}
+
+function buildCtxMenu() {
+  var m = state.messages.find(function(x){ return x.id===state.ctxMenu.id; });
+  var isPinned = m && m.pinned;
+  return '<div class="ctx-menu" style="top:'+state.ctxMenu.y+'px;left:'+state.ctxMenu.x+'px">' +
+    '<button class="ctx-btn" data-action="ctx-reply">↩️ Repondre</button>' +
+    '<button class="ctx-btn" data-action="ctx-pin">'+(isPinned?"📌 Desepingler":"📌 Epingler")+'</button>' +
+    '<button class="ctx-btn danger" data-action="ctx-report">🚨 Signaler</button>' +
+    '</div>';
+}
+
+function escHtml(s) {
+  if (!s) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ── EVENTS ────────────────────────────────────────────────
+function attachEvents() {
+  document.querySelectorAll("[data-action]").forEach(function(el) {
+    el.addEventListener("click", handleAction);
+    el.addEventListener("contextmenu", handleContext);
+  });
+  var chatInput = document.getElementById("chat-input");
+  if (chatInput) chatInput.addEventListener("keydown", function(e){ if(e.key==="Enter") doSendMsg(); });
+  var groupInput = document.getElementById("group-input");
+  if (groupInput) groupInput.addEventListener("keydown", function(e){ if(e.key==="Enter") doSendGroupMsg(); });
+
+  var authEmail = document.getElementById("auth-email");
+  if (authEmail) { authEmail.addEventListener("input", function(){ state.authEmail=this.value; }); }
+  var authPwd = document.getElementById("auth-password");
+  if (authPwd) { authPwd.addEventListener("input", function(){ state.authPassword=this.value; }); }
+  var authPseudo = document.getElementById("auth-pseudo");
+  if (authPseudo) { authPseudo.addEventListener("input", function(){ state.authPseudo=this.value; }); }
+  var newGN = document.getElementById("new-group-name");
+  if (newGN) { newGN.addEventListener("input", function(){ state.newGroupName=this.value; }); }
+  var joinC = document.getElementById("join-code");
+  if (joinC) { joinC.addEventListener("input", function(){ state.joinCode=this.value.toUpperCase(); }); }
+}
+
+function handleContext(e) {
+  var action = e.currentTarget.getAttribute("data-action");
+  if (action !== "open-message") return;
+  e.preventDefault();
+}
+
+function handleAction(e) {
+  var el     = e.currentTarget;
+  var action = el.getAttribute("data-action");
+
+  if (action === "auth-mode") { state.authMode = el.getAttribute("data-mode"); state.authError = ""; render(); return; }
+  if (action === "do-auth")   { doAuth(); return; }
+  if (action === "logout")    { signOut(auth); state.screen="auth"; state.user=null; render(); return; }
+  if (action === "go-premium") { state.screen="premium"; render(); return; }
+  if (action === "back-channels") { state.screen="channels"; render(); return; }
+  if (action === "back-groups")   { if(state.unsubMessages){state.unsubMessages();state.unsubMessages=null;} state.screen="channels"; state.mainTab="groupes"; render(); return; }
+  if (action === "buy-premium")   { state.isPremium=true; state.screen="channels"; showToast("🎉 Bienvenue dans Premium !"); return; }
+  if (action === "main-tab")      { state.mainTab=el.getAttribute("data-tab"); render(); return; }
+  if (action === "tab")           { state.tab=el.getAttribute("data-tab"); render(); return; }
+
+  if (action === "open-channel") {
+    var id = parseInt(el.getAttribute("data-id"));
+    state.channel = CHANNELS.find(function(c){ return c.id===id; });
+    state.tab = "chat"; state.messages = []; state.replyTo = null;
+    state.screen = "chat"; render();
+    listenToChannel(state.channel.name);
+    return;
+  }
+
+  if (action === "send-msg")    { doSendMsg(); return; }
+  if (action === "cancel-reply"){ state.replyTo=null; render(); return; }
+  if (action === "react")       { sendFloat(el.getAttribute("data-emoji")); return; }
+
+  if (action === "like") {
+    var mid = el.getAttribute("data-id");
+    if (!state.likedMsgs[mid]) {
+      state.likedMsgs[mid] = true;
+      var mIdx = state.messages.findIndex(function(m){ return m.id===mid; });
+      if (mIdx>=0) state.messages[mIdx].likes = (state.messages[mIdx].likes||0)+1;
+      render();
+    }
+    return;
+  }
+
+  if (action === "reply") {
+    var mid = el.getAttribute("data-id");
+    var m = state.messages.find(function(x){ return x.id===mid; });
+    if (m) { state.replyTo=m; render(); }
+    return;
+  }
+
+  if (action === "report") {
+    var mid = el.getAttribute("data-id");
+    state.reportedMsgs[mid] = true;
+    showToast("✅ Message signale - merci !");
+    return;
+  }
+
+  if (action === "reveal-spoiler") {
+    var sid = el.getAttribute("data-id");
+    state.revealedSpoilers[sid] = true; render(); return;
+  }
+
+  if (action === "vote") {
+    var pid = parseInt(el.getAttribute("data-poll"));
+    var idx = parseInt(el.getAttribute("data-idx"));
+    var poll = state.polls.find(function(p){ return p.id===pid; });
+    if (poll && poll.voted===null || poll.voted===undefined) {
+      poll.voted = idx;
+      poll.options[idx].votes++;
+      render();
+    }
+    return;
+  }
+
+  if (action === "toggle-create") { state.showCreateGroup=!state.showCreateGroup; state.showJoinGroup=false; render(); return; }
+  if (action === "toggle-join")   { state.showJoinGroup=!state.showJoinGroup; state.showCreateGroup=false; render(); return; }
+  if (action === "cancel-create") { state.showCreateGroup=false; state.newGroupName=""; render(); return; }
+  if (action === "cancel-join")   { state.showJoinGroup=false; state.joinCode=""; render(); return; }
+
+  if (action === "create-group") {
+    var name = (document.getElementById("new-group-name")||{}).value || state.newGroupName;
+    if (!name.trim()) return;
+    var code = randId();
+    state.groups.push({ id:"g"+Date.now(), name:name.trim(), emoji:"🔒", code:code, members:1, owner:state.pseudo });
+    state.newGroupName=""; state.showCreateGroup=false;
+    showToast("Groupe cree ! Code : "+code);
+    return;
+  }
+
+  if (action === "join-group") {
+    var code = ((document.getElementById("join-code")||{}).value || state.joinCode).toUpperCase();
+    var found = state.groups.find(function(g){ return g.code===code; });
+    if (!found) { showToast("❌ Code invalide !"); return; }
+    state.joinCode=""; state.showJoinGroup=false;
+    state.activeGroup=found; state.groupMessages=[]; state.screen="groupchat";
+    render();
+    listenToGroup(found.id);
+    return;
+  }
+
+  if (action === "open-group") {
+    var gid = el.getAttribute("data-id");
+    var g = state.groups.find(function(x){ return x.id===gid; });
+    if (!g) return;
+    state.activeGroup=g; state.groupMessages=[]; state.screen="groupchat";
+    render();
+    listenToGroup(g.id);
+    return;
+  }
+
+  if (action === "send-group-msg") { doSendGroupMsg(); return; }
+
+  if (action === "ctx-reply") {
+    var m = state.messages.find(function(x){ return x.id===state.ctxMenu.id; });
+    if (m) state.replyTo=m; state.ctxMenu=null; render(); return;
+  }
+  if (action === "ctx-pin") {
+    var mid = state.ctxMenu.id;
+    var m = state.messages.find(function(x){ return x.id===mid; });
+    if (m) m.pinned = !m.pinned; state.ctxMenu=null; render(); return;
+  }
+  if (action === "ctx-report") {
+    state.reportedMsgs[state.ctxMenu.id]=true; state.ctxMenu=null;
+    showToast("✅ Message signale !"); return;
+  }
+}
+
+function doSendMsg() {
+  var inputEl = document.getElementById("chat-input");
+  var text = inputEl ? inputEl.value.trim() : "";
+  if (!text) return;
+  sendFirebaseMsg(text, state.replyTo);
+  state.replyTo=null;
+  if (inputEl) inputEl.value="";
+  render();
+}
+
+function doSendGroupMsg() {
+  var inputEl = document.getElementById("group-input");
+  var text = inputEl ? inputEl.value.trim() : "";
+  if (!text) return;
+  sendGroupFirebaseMsg(text);
+  if (inputEl) inputEl.value="";
+}
+
+// ── START ─────────────────────────────────────────────────
+render();
+setTimeout(function() {
+  state.screen = "auth";
+  render();
+}, 2000);
+
+onAuthStateChanged(auth, function(user) {
+  if (user && state.screen === "auth") {
+    state.user = user;
+    state.pseudo = user.displayName || user.email.split("@")[0];
+    state.screen = "channels";
+    render();
+  }
+});
+</script>
+</body>
+</html>
